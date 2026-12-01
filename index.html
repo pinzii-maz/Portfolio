@@ -3296,8 +3296,9 @@
       }, 4000);
     }
 
-    function handleContactSubmit(event) {
+    async function handleContactSubmit(event) {
       event.preventDefault();
+      const form = document.getElementById('contact-form');
       const name = document.getElementById('contact-name').value.trim();
       const email = document.getElementById('contact-email').value.trim();
       const topic = document.getElementById('contact-topic').value;
@@ -3308,16 +3309,48 @@
         return;
       }
 
-      // Encode into mailto as graceful fallback
-      const subject = encodeURIComponent(`[Portfolio Inquiry] ${topic} — dari ${name}`);
-      const body = encodeURIComponent(`Nama: ${name}\nEmail: ${email}\nTopik: ${topic}\n\nPesan:\n${msg}`);
-      const mailtoUrl = `mailto:${PORTFOLIO_CONFIG.profile.email}?subject=${subject}&body=${body}`;
+      const submitBtn = form.querySelector('button[type="submit"]');
+      const originalBtnContent = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = "Mengirim pesan...";
 
-      showToast("Membuka aplikasi email Anda...");
-      window.location.href = mailtoUrl;
+      try {
+        // Kirim langsung dari website via FormSubmit — pesan masuk ke email pemilik portfolio
+        const response = await fetch(`https://formsubmit.co/ajax/${PORTFOLIO_CONFIG.profile.email}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          body: JSON.stringify({
+            name: name,
+            email: email,
+            _replyto: email,
+            _subject: `[Portfolio Inquiry] ${topic} — dari ${name}`,
+            _template: "table",
+            _captcha: "false",
+            topic: topic,
+            message: msg
+          })
+        });
+        const result = await response.json();
 
-      // Reset form
-      document.getElementById('contact-form').reset();
+        if (response.ok && (result.success === "true" || result.success === true)) {
+          showToast("Pesan Anda berhasil terkirim. Terima kasih!");
+          form.reset();
+        } else {
+          throw new Error(result.message || "Pengiriman gagal");
+        }
+      } catch (error) {
+        // Cadangan: buka aplikasi email pengunjung bila layanan formulir tidak terjangkau
+        const subject = encodeURIComponent(`[Portfolio Inquiry] ${topic} — dari ${name}`);
+        const body = encodeURIComponent(`Nama: ${name}\nEmail: ${email}\nTopik: ${topic}\n\nPesan:\n${msg}`);
+        showToast("Layanan formulir sibuk — membuka aplikasi email Anda sebagai cadangan...");
+        window.location.href = `mailto:${PORTFOLIO_CONFIG.profile.email}?subject=${subject}&body=${body}`;
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalBtnContent;
+      }
     }
 
     /* --------------------------------------------------------------------------
