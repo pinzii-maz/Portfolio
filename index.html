@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Poppins:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@1,500;1,600&family=Poppins:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
     rel="stylesheet">
 
   <style>
@@ -1962,6 +1962,103 @@
         transform: none !important;
       }
     }
+
+    /* ==========================================================================
+       EFEK PILIHAN (terinspirasi gaya portfolio kreatif, disesuaikan secukupnya)
+       ========================================================================== */
+    /* Nama hero: kata aksen miring serif, muncul dari balik masker */
+    .hero-title .name-mask {
+      display: inline-block;
+      overflow: hidden;
+      vertical-align: bottom;
+      padding-bottom: 0.08em;
+      margin-bottom: -0.08em;
+    }
+    .hero-title .name-word { display: inline-block; will-change: transform; }
+    .hero-title .name-accent {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-style: italic;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--accent);
+    }
+
+    /* Tanda "+" ala blueprint di sudut hero */
+    .hero-section { position: relative; }
+    .hero-plus {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      color: var(--text-dim);
+      opacity: 0.55;
+      pointer-events: none;
+      user-select: none;
+    }
+    .hero-plus--tl { top: 104px; left: 28px; }
+    .hero-plus--tr { top: 104px; right: 28px; }
+    .hero-plus--bl { bottom: 28px; left: 28px; }
+    .hero-plus--br { bottom: 28px; right: 28px; }
+    @media (max-width: 640px) { .hero-plus { display: none; } }
+
+    /* Menu navigasi: teks bergulir saat hover */
+    .nav-anchor { display: inline-block; overflow: hidden; vertical-align: middle; }
+    .nav-roll { display: block; position: relative; transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+    .nav-roll::after {
+      content: attr(data-text);
+      position: absolute;
+      left: 0;
+      top: 100%;
+      color: var(--accent);
+    }
+    .nav-anchor:hover .nav-roll, .nav-anchor:focus-visible .nav-roll { transform: translateY(-100%); }
+
+    /* Pratinjau proyek melayang mengikuti kursor (desktop saja) */
+    #project-preview {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 900;
+      width: 240px;
+      padding: 16px 18px;
+      border: 1px solid var(--border-accent);
+      border-radius: var(--radius-md);
+      background: var(--bg-card-elevated);
+      box-shadow: var(--shadow-card);
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+    }
+    #project-preview .preview-category {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    #project-preview .preview-title {
+      font-family: var(--font-heading);
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--text-main);
+    }
+
+    /* Nama besar bergaris luar di footer */
+    .footer-outline {
+      font-family: var(--font-heading);
+      font-size: clamp(2.6rem, 8vw, 6.5rem);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      color: transparent;
+      -webkit-text-stroke: 1px var(--border-medium);
+      opacity: 0.5;
+      margin-bottom: 28px;
+      user-select: none;
+      white-space: nowrap;
+      overflow: hidden;
+    }
   </style>
 </head>
 
@@ -2113,6 +2210,10 @@
          2. HERO SECTION
          ========================================================================== -->
     <section id="hero" class="hero-section">
+      <span class="hero-plus hero-plus--tl" aria-hidden="true">+</span>
+      <span class="hero-plus hero-plus--tr" aria-hidden="true">+</span>
+      <span class="hero-plus hero-plus--bl" aria-hidden="true">+</span>
+      <span class="hero-plus hero-plus--br" aria-hidden="true">+</span>
       <div class="container">
         <div class="hero-grid">
 
@@ -2125,8 +2226,12 @@
               </span>
             </div>
 
-            <h1 class="hero-title" id="hero-name-target">
-              Dhimas Kevin Putera Ar Roofi
+            <h1 class="hero-title" id="hero-name-target" aria-label="Dhimas Kevin Putera Ar Roofi">
+              <span class="name-mask"><span class="name-word">Dhimas</span></span>
+              <span class="name-mask"><span class="name-word name-accent">Kevin</span></span>
+              <span class="name-mask"><span class="name-word">Putera</span></span>
+              <span class="name-mask"><span class="name-word name-accent">Ar</span></span>
+              <span class="name-mask"><span class="name-word">Roofi</span></span>
             </h1>
 
             <p class="hero-headline">
@@ -2992,6 +3097,9 @@
        10. FOOTER
        ========================================================================== -->
   <footer class="site-footer">
+    <div class="container">
+      <div class="footer-outline" aria-hidden="true">Dhimas Kevin</div>
+    </div>
     <div class="container footer-inner">
       <div>
         <span style="font-weight: 600; color: var(--text-main);">Dhimas Kevin Putera Ar Roofi</span>
@@ -3285,6 +3393,12 @@
       });
     }
 
+    // Menu navigasi bergulir saat hover
+    document.querySelectorAll('.nav-anchor').forEach(link => {
+      const text = link.textContent.trim();
+      link.innerHTML = '<span class="nav-roll" data-text="' + text + '">' + text + '</span>';
+    });
+
     /* --------------------------------------------------------------------------
        6. ANIMASI GSAP (dengan cadangan IntersectionObserver bila GSAP gagal dimuat)
        Animasi dibuat sederhana: muncul halus saat scroll, tidak berlebihan.
@@ -3323,11 +3437,14 @@
 
       // Hero: animasi mulai setelah loading screen selesai
       const heroItems = gsap.utils.toArray('#hero .reveal-on-scroll');
+      const nameWords = gsap.utils.toArray('.hero-title .name-word');
+      gsap.set(nameWords, { yPercent: 115 });
       let heroPlayed = false;
       const playHero = () => {
         if (heroPlayed) return;
         heroPlayed = true;
         showWithGsap(heroItems, { duration: 0.9, stagger: 0.14 });
+        gsap.to(nameWords, { yPercent: 0, duration: 0.9, stagger: 0.07, delay: 0.15, clearProps: 'transform' });
         if (!hasAnimatedStats) {
           hasAnimatedStats = true;
           setTimeout(animateCounters, 350);
@@ -3365,6 +3482,40 @@
           })
         });
       });
+
+      // Warna latar bagian bergeser halus saat scroll (sangat tipis)
+      [['#featured', 'rgba(45, 212, 191, 0.05)'], ['#skills', 'rgba(99, 102, 241, 0.05)']].forEach(([selector, tint]) => {
+        gsap.fromTo(selector, { backgroundColor: 'rgba(0, 0, 0, 0)' }, {
+          backgroundColor: tint, ease: 'none',
+          scrollTrigger: { trigger: selector, start: 'top 85%', end: 'top 25%', scrub: 0.6 }
+        });
+      });
+
+      // Pratinjau proyek melayang mengikuti kursor (hanya perangkat dengan mouse)
+      if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        const preview = document.createElement('div');
+        preview.id = 'project-preview';
+        preview.setAttribute('aria-hidden', 'true');
+        preview.innerHTML = '<div class="preview-category"></div><div class="preview-title"></div>';
+        document.body.appendChild(preview);
+        const previewCategory = preview.querySelector('.preview-category');
+        const previewTitle = preview.querySelector('.preview-title');
+        gsap.set(preview, { xPercent: 8, yPercent: -50, scale: 0.94 });
+        const moveX = gsap.quickTo(preview, 'x', { duration: 0.35, ease: 'power3.out' });
+        const moveY = gsap.quickTo(preview, 'y', { duration: 0.35, ease: 'power3.out' });
+        document.querySelectorAll('.project-item').forEach(item => {
+          item.addEventListener('mouseenter', event => {
+            const title = item.querySelector('.bento-title');
+            const category = item.querySelector('.bento-category');
+            previewTitle.textContent = title ? title.textContent.trim() : '';
+            previewCategory.textContent = category ? category.textContent.trim() : 'Proyek';
+            moveX(event.clientX); moveY(event.clientY);
+            gsap.to(preview, { autoAlpha: 1, scale: 1, duration: 0.3 });
+          });
+          item.addEventListener('mousemove', event => { moveX(event.clientX); moveY(event.clientY); });
+          item.addEventListener('mouseleave', () => gsap.to(preview, { autoAlpha: 0, scale: 0.94, duration: 0.25 }));
+        });
+      }
 
       // Parallax sangat ringan pada background grid
       gsap.to('.bg-grid-overlay', {
