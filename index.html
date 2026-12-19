@@ -1755,7 +1755,7 @@
     }
 
     /* ==========================================================================
-       SCROLL ANIMATIONS (INTERSECTION OBSERVER)
+       SCROLL ANIMATIONS (GSAP / INTERSECTION OBSERVER)
        ========================================================================== */
     .reveal-on-scroll {
       opacity: 0;
@@ -2009,6 +2009,7 @@
         fill.style.width = '100%';
         percent.textContent = '100%';
         status.textContent = 'Siap';
+        document.dispatchEvent(new CustomEvent('loader:done'));
         setTimeout(function () {
           loader.classList.add('is-done');
           document.body.classList.remove('is-loading');
@@ -3013,6 +3014,10 @@
     <span id="toast-text">Pesan Anda berhasil disiapkan!</span>
   </div>
 
+  <!-- GSAP untuk animasi front-end yang halus -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+
   <!-- ==========================================================================
        CENTRAL JAVASCRIPT DATA & APP LOGIC
        Semua data konten portfolio disatukan di objek berikut untuk kemudahan edit.
@@ -3281,23 +3286,95 @@
     }
 
     /* --------------------------------------------------------------------------
-       6. INTERSECTION OBSERVER FOR REVEAL ANIMATIONS
+       6. ANIMASI GSAP (dengan cadangan IntersectionObserver bila GSAP gagal dimuat)
+       Animasi dibuat sederhana: muncul halus saat scroll, tidak berlebihan.
        -------------------------------------------------------------------------- */
-    const revealObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          if (entry.target.classList.contains('stats-ribbon') && !hasAnimatedStats) {
-            hasAnimatedStats = true;
-            animateCounters();
-          }
-        }
-      });
-    }, { threshold: 0.15 });
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const hasGsap = typeof window.gsap !== 'undefined' && typeof window.ScrollTrigger !== 'undefined' && !prefersReducedMotion;
 
-    document.querySelectorAll('.reveal-on-scroll').forEach(el => {
-      revealObserver.observe(el);
-    });
+    function revealFallback() {
+      const revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            if (entry.target.classList.contains('stats-ribbon') && !hasAnimatedStats) {
+              hasAnimatedStats = true;
+              animateCounters();
+            }
+          }
+        });
+      }, { threshold: 0.15 });
+      document.querySelectorAll('.reveal-on-scroll').forEach(el => revealObserver.observe(el));
+    }
+
+    if (hasGsap) {
+      gsap.registerPlugin(ScrollTrigger);
+      gsap.defaults({ ease: 'power3.out', duration: 0.8 });
+
+      const showWithGsap = (elements, vars) => {
+        elements.forEach(el => {
+          el.style.transition = 'none';
+          el.classList.add('is-visible');
+        });
+        gsap.fromTo(elements,
+          { opacity: 0, y: 28 },
+          Object.assign({ opacity: 1, y: 0, stagger: 0.08, clearProps: 'opacity,transform,transition' }, vars || {}));
+      };
+
+      // Hero: animasi mulai setelah loading screen selesai
+      const heroItems = gsap.utils.toArray('#hero .reveal-on-scroll');
+      let heroPlayed = false;
+      const playHero = () => {
+        if (heroPlayed) return;
+        heroPlayed = true;
+        showWithGsap(heroItems, { duration: 0.9, stagger: 0.14 });
+        if (!hasAnimatedStats) {
+          hasAnimatedStats = true;
+          setTimeout(animateCounters, 350);
+        }
+      };
+      document.addEventListener('loader:done', playHero, { once: true });
+      setTimeout(playHero, 5200); // cadangan bila event loading tidak terkirim
+
+      // Bagian lain: muncul saat masuk layar
+      gsap.utils.toArray('.reveal-on-scroll').forEach(el => {
+        if (el.closest('#hero')) return;
+        ScrollTrigger.create({
+          trigger: el,
+          start: 'top 88%',
+          once: true,
+          onEnter: () => showWithGsap([el])
+        });
+      });
+
+      // Judul tiap bagian muncul bertahap
+      gsap.utils.toArray('section .section-tag, section .section-title, section .section-desc').forEach(el => {
+        gsap.fromTo(el, { opacity: 0, y: 20 }, {
+          opacity: 1, y: 0, duration: 0.7, clearProps: 'opacity,transform',
+          scrollTrigger: { trigger: el, start: 'top 90%', once: true }
+        });
+      });
+
+      // Kartu-kartu muncul bergantian, bukan sekaligus
+      ['.project-item', '.skill-category-card', '.cert-item', '.timeline-item'].forEach(selector => {
+        ScrollTrigger.batch(selector, {
+          start: 'top 92%',
+          once: true,
+          onEnter: batch => gsap.fromTo(batch, { opacity: 0, y: 24 }, {
+            opacity: 1, y: 0, duration: 0.65, stagger: 0.07, clearProps: 'opacity,transform'
+          })
+        });
+      });
+
+      // Parallax sangat ringan pada background grid
+      gsap.to('.bg-grid-overlay', {
+        yPercent: 6,
+        ease: 'none',
+        scrollTrigger: { trigger: document.body, start: 'top top', end: 'bottom bottom', scrub: 0.6 }
+      });
+    } else {
+      revealFallback();
+    }
 
     /* --------------------------------------------------------------------------
        7. DASHBOARD TABS (Case Study Plot Viewer)
