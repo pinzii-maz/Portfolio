@@ -1903,7 +1903,7 @@
       color: var(--text-muted);
       opacity: 0.35;
       transform: translateY(10px) scale(0.92);
-      animation: loaderIconSwap 2.4s ease-in-out infinite;
+      animation: loaderIconSwap 2.1s ease-in-out infinite;
     }
 
     .loader-icon img {
@@ -1913,7 +1913,7 @@
     }
 
     .loader-icon--python {
-      animation-delay: 1.2s;
+      animation-delay: 1.05s;
     }
 
     @keyframes loaderIconSwap {
@@ -1998,7 +1998,7 @@
       document.body.classList.add('is-loading');
 
       var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var duration = reduceMotion ? 350 : 2600;
+      var duration = reduceMotion ? 350 : 4200;
       var start = null;
       var finished = false;
 
