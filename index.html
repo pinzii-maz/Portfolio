@@ -22,11 +22,11 @@
   <link rel="icon" type="image/svg+xml"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0D12'/%3E%3Cpath d='M8 8h6a6 6 0 0 1 0 12H8V8zm3 3v6h3a3 3 0 0 0 0-6h-3z' fill='%232DD4BF'/%3E%3Cpath d='M19 8h3v5.5l4-5.5h3.5l-4.5 6 5 8.5h-3.5L22 15.5V24h-3V8z' fill='%23FAFAF7'/%3E%3C/svg%3E">
 
-  <!-- Google Fonts: Space Grotesk, Inter, JetBrains Mono -->
+  <!-- Google Fonts: Space Grotesk, Inter, JetBrains Mono, Poppins (loading screen) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Poppins:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
     rel="stylesheet">
 
   <style>
@@ -1785,10 +1785,257 @@
         transform: none !important;
       }
     }
+
+    /* ==========================================================================
+       LOADING SCREEN
+       Background awal blur penuh, lalu makin jernih seiring progres loading.
+       Font khusus loading screen: Poppins.
+       ========================================================================== */
+    body.is-loading {
+      overflow: hidden;
+    }
+
+    #loader {
+      --loader-blur: 18px;
+      --loader-shade: 0.82;
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: rgba(11, 13, 18, var(--loader-shade));
+      backdrop-filter: blur(var(--loader-blur)) saturate(1.15);
+      -webkit-backdrop-filter: blur(var(--loader-blur)) saturate(1.15);
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    html:not(.dark) #loader {
+      background: rgba(250, 250, 247, var(--loader-shade));
+    }
+
+    #loader.is-done {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-inner {
+      position: relative;
+      width: min(760px, 100%);
+      text-align: center;
+    }
+
+    .loader-eyebrow {
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 18px;
+      animation: loaderFadeUp 0.7s ease both;
+    }
+
+    .loader-name {
+      font-family: 'Poppins', sans-serif;
+      font-size: clamp(1.65rem, 6vw, 3.4rem);
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+      color: var(--text-main);
+    }
+
+    .loader-name .word {
+      display: inline-block;
+      white-space: nowrap;
+      margin: 0 0.14em;
+    }
+
+    .loader-name .letter {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(0.55em) rotate(4deg);
+      animation:
+        loaderLetterIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards,
+        loaderLetterWave 1.6s ease-in-out infinite;
+      animation-delay: calc(var(--i) * 45ms), calc(0.65s + var(--i) * 45ms);
+    }
+
+    @keyframes loaderLetterIn {
+      to { opacity: 1; transform: translateY(0) rotate(0deg); }
+    }
+
+    @keyframes loaderLetterWave {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-0.14em); }
+    }
+
+    @keyframes loaderFadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Selingan ikon Laravel & Python yang bergantian muncul */
+    .loader-icons {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      margin: 30px 0 8px;
+    }
+
+    .loader-icon {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 86px;
+      padding: 14px 8px 11px;
+      border: 1px solid var(--border-medium);
+      border-radius: 18px;
+      background: var(--bg-glass);
+      box-shadow: var(--shadow-card);
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      opacity: 0.35;
+      transform: translateY(10px) scale(0.92);
+      animation: loaderIconSwap 2.4s ease-in-out infinite;
+    }
+
+    .loader-icon img {
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+    }
+
+    .loader-icon--python {
+      animation-delay: 1.2s;
+    }
+
+    @keyframes loaderIconSwap {
+      0%, 100% { opacity: 0.35; transform: translateY(10px) scale(0.92) rotate(-2deg); }
+      18%, 42% { opacity: 1; transform: translateY(-6px) scale(1.05) rotate(0deg); border-color: var(--border-accent); }
+      60% { opacity: 0.35; transform: translateY(10px) scale(0.92) rotate(2deg); }
+    }
+
+    .loader-bar {
+      width: min(420px, 82vw);
+      height: 6px;
+      margin: 26px auto 12px;
+      border-radius: 999px;
+      background: var(--border-medium);
+      overflow: hidden;
+    }
+
+    .loader-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), #38BDF8, #818CF8);
+      transition: width 0.12s linear;
+    }
+
+    .loader-meta {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .loader-percent {
+      color: var(--accent);
+      font-weight: 600;
+      min-width: 3.2em;
+      text-align: left;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .loader-name .letter,
+      .loader-icon,
+      .loader-eyebrow {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+    }
   </style>
 </head>
 
 <body>
+
+  <!-- Loading Screen: nama berjalan, background blur -> jernih, ikon Laravel & Python -->
+  <div id="loader" role="status" aria-label="Memuat portfolio Dhimas Kevin Putera Ar Roofi">
+    <div class="loader-inner">
+      <p class="loader-eyebrow">Portfolio</p>
+      <h1 class="loader-name" aria-label="Dhimas Kevin Putera Ar Roofi"><span class="word"><span class="letter" style="--i:0">D</span><span class="letter" style="--i:1">h</span><span class="letter" style="--i:2">i</span><span class="letter" style="--i:3">m</span><span class="letter" style="--i:4">a</span><span class="letter" style="--i:5">s</span></span><span class="word"><span class="letter" style="--i:6">K</span><span class="letter" style="--i:7">e</span><span class="letter" style="--i:8">v</span><span class="letter" style="--i:9">i</span><span class="letter" style="--i:10">n</span></span><span class="word"><span class="letter" style="--i:11">P</span><span class="letter" style="--i:12">u</span><span class="letter" style="--i:13">t</span><span class="letter" style="--i:14">e</span><span class="letter" style="--i:15">r</span><span class="letter" style="--i:16">a</span></span><span class="word"><span class="letter" style="--i:17">A</span><span class="letter" style="--i:18">r</span></span><span class="word"><span class="letter" style="--i:19">R</span><span class="letter" style="--i:20">o</span><span class="letter" style="--i:21">o</span><span class="letter" style="--i:22">f</span><span class="letter" style="--i:23">i</span></span></h1>
+      <div class="loader-icons" aria-hidden="true">
+        <div class="loader-icon loader-icon--laravel">
+          <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/laravel/laravel-original.svg" alt="">
+          <span>Laravel</span>
+        </div>
+        <div class="loader-icon loader-icon--python">
+          <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg" alt="">
+          <span>Python</span>
+        </div>
+      </div>
+      <div class="loader-bar" aria-hidden="true"><div class="loader-bar-fill" id="loader-bar-fill"></div></div>
+      <p class="loader-meta"><span id="loader-status">Menyiapkan portfolio…</span><span class="loader-percent" id="loader-percent">0%</span></p>
+    </div>
+  </div>
+  <noscript><style>#loader { display: none; }</style></noscript>
+  <script>
+    (function () {
+      var loader = document.getElementById('loader');
+      var fill = document.getElementById('loader-bar-fill');
+      var percent = document.getElementById('loader-percent');
+      var status = document.getElementById('loader-status');
+      if (!loader) return;
+      document.body.classList.add('is-loading');
+
+      var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var duration = reduceMotion ? 350 : 2600;
+      var start = null;
+      var finished = false;
+
+      function finish() {
+        if (finished) return;
+        finished = true;
+        loader.style.setProperty('--loader-blur', '0px');
+        loader.style.setProperty('--loader-shade', '0');
+        fill.style.width = '100%';
+        percent.textContent = '100%';
+        status.textContent = 'Siap';
+        setTimeout(function () {
+          loader.classList.add('is-done');
+          document.body.classList.remove('is-loading');
+          setTimeout(function () { loader.remove(); }, 500);
+        }, reduceMotion ? 0 : 280);
+      }
+
+      function step(now) {
+        if (!start) start = now;
+        var t = Math.min((now - start) / duration, 1);
+        var eased = 1 - Math.pow(1 - t, 3);
+        var pct = Math.round(eased * 100);
+        // Blur dan gelap background berkurang seiring progres: awal blur penuh, akhir jernih.
+        loader.style.setProperty('--loader-blur', (18 * (1 - eased)).toFixed(2) + 'px');
+        loader.style.setProperty('--loader-shade', (0.82 * (1 - eased)).toFixed(3));
+        fill.style.width = pct + '%';
+        percent.textContent = pct + '%';
+        status.textContent = pct < 45 ? 'Menyiapkan portfolio…' : (pct < 85 ? 'Memuat proyek & pengalaman…' : 'Hampir siap…');
+        if (t < 1) requestAnimationFrame(step);
+        else finish();
+      }
+      requestAnimationFrame(step);
+      // Pengaman: loading tidak boleh mengunci halaman bila ada yang macet.
+      setTimeout(finish, duration + 2500);
+    })();
+  </script>
 
   <!-- Top Scroll Progress Bar -->
   <div id="scroll-progress"></div>
