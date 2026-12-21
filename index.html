@@ -527,6 +527,14 @@
       display: flex;
       flex-direction: column;
       justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-section > .container {
+      position: relative;
+      z-index: 2;
+      width: 100%;
     }
 
     .hero-grid {
@@ -536,11 +544,8 @@
       align-items: center;
     }
 
-    @media (min-width: 1024px) {
-      .hero-grid {
-        grid-template-columns: 1.15fr 0.85fr;
-        gap: 64px;
-      }
+    .hero-content {
+      max-width: 780px;
     }
 
     .hero-badge-wrap {
@@ -654,41 +659,35 @@
       gap: 6px;
     }
 
-    /* Hero visual: jaringan saraf 3D umum (bukan grafik proyek) */
-    .hero-visual-3d {
-      position: relative;
-      height: 460px;
-    }
-
-    @media (max-width: 640px) {
-      .hero-visual-3d {
-        height: 320px;
-      }
-    }
-
+    /* Background hero: node jaringan saraf 3D selebar layar,
+       rapat di atas dan makin jarang ke bawah */
     #ml-3d-canvas {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       display: block;
-      cursor: grab;
-      touch-action: pan-y;
-    }
-
-    #ml-3d-canvas:active {
-      cursor: grabbing;
+      z-index: 0;
+      pointer-events: none;
     }
 
     .ml-3d-hint {
       position: absolute;
-      left: 50%;
-      bottom: 2px;
-      transform: translateX(-50%);
+      right: 24px;
+      bottom: 18px;
+      z-index: 2;
       font-family: var(--font-mono);
       font-size: 0.72rem;
       letter-spacing: 0.08em;
       color: var(--text-dim);
       pointer-events: none;
       white-space: nowrap;
+    }
+
+    @media (max-width: 640px) {
+      .ml-3d-hint {
+        display: none;
+      }
     }
 
     /* Stats Ribbon below Hero */
@@ -2174,6 +2173,8 @@
          2. HERO SECTION
          ========================================================================== -->
     <section id="hero" class="hero-section">
+      <canvas id="ml-3d-canvas" aria-hidden="true"></canvas>
+      <span class="ml-3d-hint">seret latar untuk memutar</span>
       <span class="hero-plus hero-plus--tl" aria-hidden="true">+</span>
       <span class="hero-plus hero-plus--tr" aria-hidden="true">+</span>
       <span class="hero-plus hero-plus--bl" aria-hidden="true">+</span>
@@ -2238,15 +2239,6 @@
                 </svg>
                 <span>Python • Laravel • SQL</span>
               </div>
-            </div>
-          </div>
-
-          <!-- Hero Right Column: jaringan saraf 3D interaktif, tema machine learning umum -->
-          <div class="hero-visual reveal-on-scroll">
-            <div class="hero-visual-3d">
-              <canvas id="ml-3d-canvas"
-                aria-label="Animasi jaringan saraf tiga dimensi. Seret untuk memutar."></canvas>
-              <span class="ml-3d-hint">seret untuk memutar</span>
             </div>
           </div>
 
@@ -3176,148 +3168,149 @@ Beberapa proyek dari kuliah dan latihan saya, mulai dari sistem pendukung keputu
     }, { passive: true });
 
     /* --------------------------------------------------------------------------
-       4. JARINGAN SARAF 3D (Hero Visual)
-       Tema machine learning secara umum: node dan koneksi dalam ruang 3D,
-       berputar perlahan dan bisa diseret untuk diputar. Bukan grafik hasil
-       proyek tertentu.
+       4. BACKGROUND NODE 3D (Hero)
+       Node jaringan saraf tersebar selebar hero sebagai latar: rapat di atas,
+       makin ke bawah makin sedikit, kecil, dan redup (gradasi). Bergerak
+       perlahan dengan kedalaman 3D; latar bisa diseret untuk memutar sedikit.
        -------------------------------------------------------------------------- */
-    (function initNeural3D() {
+    (function initNeuralBackground() {
       const canvas = document.getElementById('ml-3d-canvas');
       if (!canvas) return;
+      const hero = canvas.closest('.hero-section');
       const ctx = canvas.getContext('2d');
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      let width = 0, height = 0, dpr = 1;
-      function resize() {
-        const rect = canvas.parentElement.getBoundingClientRect();
-        width = rect.width;
-        height = rect.height;
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = width * dpr;
-        canvas.height = height * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        if (reducedMotion) draw();
-      }
-      window.addEventListener('resize', resize);
-
-      // Susunan node: 4 lapis, posisi z bervariasi supaya terasa 3D.
-      // Angka acak dibuat tetap (seeded) agar bentuknya sama setiap dibuka.
-      let seed = 42;
+      let seed = 7;
       function rand() {
         seed = (seed * 16807) % 2147483647;
         return (seed - 1) / 2147483646;
       }
-      const layerSizes = [5, 7, 7, 4];
-      const palette = ['#2DD4BF', '#818CF8', '#34D399', '#FBBF24'];
-      const nodes = [];
-      const layers = layerSizes.map((count, li) => {
-        const layer = [];
+
+      let width = 0, height = 0;
+      let nodes = [], edges = [], pulses = [];
+
+      function build() {
+        const count = Math.max(70, Math.min(150, Math.round(width / 11)));
+        const palette = ['#2DD4BF', '#818CF8', '#34D399', '#FBBF24'];
+        nodes = [];
         for (let i = 0; i < count; i++) {
-          const t = count === 1 ? 0.5 : i / (count - 1); // 0 = atas, 1 = bawah
-          const node = {
-            x: (li - (layerSizes.length - 1) / 2) * 1.18,
-            y: (Math.pow(t, 1.7) - 0.5) * 1.9,
-            fade: 1 - t * 0.75,
-            z: (rand() - 0.5) * 1.1,
-            r: 3 + rand() * 2.5,
-            color: palette[li],
-            phase: rand() * Math.PI * 2
-          };
-          layer.push(node);
-          nodes.push(node);
+          // t: 0 di atas, 1 di bawah. Pangkat > 1 memadatkan node ke atas,
+          // sehingga makin ke bawah node makin sedikit.
+          const t = Math.pow(rand(), 1.9);
+          nodes.push({
+            x: rand(),                       // 0..1 selebar hero
+            t,
+            z: rand(),                       // kedalaman 0..1
+            r: (1.4 + rand() * 2.6) * (1 - t * 0.55),
+            fade: 1 - t * 0.82,
+            color: palette[Math.floor(rand() * palette.length)],
+            phase: rand() * Math.PI * 2,
+            drift: 0.4 + rand() * 0.8
+          });
         }
-        return layer;
-      });
-      const edges = [];
-      for (let li = 0; li < layers.length - 1; li++) {
-        layers[li].forEach(a => {
-          layers[li + 1].forEach(b => {
-            if (rand() > 0.35) edges.push([a, b]);
+        // Koneksi ke tetangga terdekat
+        edges = [];
+        const seen = new Set();
+        nodes.forEach((a, i) => {
+          const near = nodes
+            .map((b, j) => ({ j, d: Math.hypot((a.x - b.x) * width, (a.t - b.t) * height) }))
+            .filter(o => o.j !== i)
+            .sort((p, q) => p.d - q.d)
+            .slice(0, 2);
+          near.forEach(o => {
+            const key = Math.min(i, o.j) + '-' + Math.max(i, o.j);
+            if (o.d < width * 0.16 && !seen.has(key)) {
+              seen.add(key);
+              edges.push([a, nodes[o.j]]);
+            }
           });
         });
+        pulses = Array.from({ length: 16 }, () => ({
+          edge: edges[Math.floor(rand() * edges.length)],
+          t: rand(),
+          speed: 0.003 + rand() * 0.007
+        })).filter(pulse => pulse.edge);
       }
-      // Pulsa cahaya yang berjalan di sepanjang koneksi
-      const pulses = Array.from({ length: 14 }, () => ({
-        edge: edges[Math.floor(rand() * edges.length)],
-        t: rand(),
-        speed: 0.004 + rand() * 0.008
-      }));
 
-      let rotY = -0.45, rotX = 0.18;
-      let velY = reducedMotion ? 0 : 0.0022, velX = 0;
+      function resize() {
+        const rect = hero.getBoundingClientRect();
+        width = rect.width;
+        height = rect.height;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        build();
+        if (reducedMotion) draw();
+      }
+      window.addEventListener('resize', resize);
+
+      // Putaran latar: seret dengan mouse/pen, kembali perlahan setelahnya
+      let rotY = 0, rotX = 0, targetY = 0, targetX = 0;
       let dragging = false, lastX = 0, lastY = 0;
-
-      canvas.addEventListener('pointerdown', e => {
+      hero.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'touch') return;
+        if (e.target.closest('a, button')) return;
         dragging = true;
         lastX = e.clientX;
         lastY = e.clientY;
-        canvas.setPointerCapture(e.pointerId);
       });
-      canvas.addEventListener('pointermove', e => {
+      window.addEventListener('pointermove', e => {
         if (!dragging) return;
-        const dx = e.clientX - lastX;
-        const dy = e.clientY - lastY;
+        targetY += (e.clientX - lastX) * 0.0016;
+        targetX += (e.clientY - lastY) * 0.0012;
+        targetY = Math.max(-0.5, Math.min(0.5, targetY));
+        targetX = Math.max(-0.35, Math.min(0.35, targetX));
         lastX = e.clientX;
         lastY = e.clientY;
-        rotY += dx * 0.008;
-        rotX += dy * 0.006;
-        rotX = Math.max(-1.1, Math.min(1.1, rotX));
-        velY = dx * 0.0006;
-        velX = dy * 0.0004;
-        if (reducedMotion) draw();
+        if (reducedMotion) { rotY = targetY; rotX = targetX; draw(); }
       });
-      function endDrag() { dragging = false; }
-      canvas.addEventListener('pointerup', endDrag);
-      canvas.addEventListener('pointercancel', endDrag);
-
-      function project(node, cosY, sinY, cosX, sinX, scaleX, scaleY) {
-        // Rotasi sumbu Y lalu sumbu X, kemudian proyeksi perspektif
-        const x1 = node.x * cosY + node.z * sinY;
-        const z1 = -node.x * sinY + node.z * cosY;
-        const y2 = node.y * cosX - z1 * sinX;
-        const z2 = node.y * sinX + z1 * cosX;
-        const persp = 3.2 / (3.2 + z2);
-        return {
-          sx: width / 2 + x1 * scaleX * persp,
-          sy: height / 2 + y2 * scaleY * persp,
-          depth: z2,
-          persp
-        };
-      }
+      window.addEventListener('pointerup', () => { dragging = false; });
 
       let frame = 0;
+      function pos(node) {
+        // Parallax kedalaman + putaran ringan mengelilingi tengah hero
+        const sway = reducedMotion ? 0 : Math.sin(frame * 0.004 + node.phase) * 6 * node.drift;
+        const depthShift = (node.z - 0.5) * 90;
+        const cx = width / 2, cy = height / 2;
+        let x = node.x * width + sway + depthShift * Math.sin(rotY * 2);
+        let y = node.t * height + Math.cos(frame * 0.003 + node.phase) * 4 * node.drift
+          + depthShift * Math.sin(rotX * 2);
+        // Rotasi bidang latar mengelilingi pusat (efek 3D ringan)
+        const dx = x - cx, dy = y - cy;
+        x = cx + dx * Math.cos(rotY) - dy * Math.sin(rotY) * 0.35;
+        y = cy + dy * Math.cos(rotX) + dx * Math.sin(rotX) * 0.2;
+        return { x, y };
+      }
+
       function draw() {
         if (!width) return;
         ctx.clearRect(0, 0, width, height);
-        const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
-        const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
-        const scaleX = width * 0.27;
-        const scaleY = height * 0.40;
         const projected = new Map();
-        nodes.forEach(n => projected.set(n, project(n, cosY, sinY, cosX, sinX, scaleX, scaleY)));
+        nodes.forEach(n => projected.set(n, pos(n)));
 
-        // Koneksi, yang jauh lebih redup
         edges.forEach(([a, b]) => {
           const pa = projected.get(a), pb = projected.get(b);
-          const alpha = Math.max(0.02, (0.24 - (pa.depth + pb.depth) * 0.06) * ((a.fade + b.fade) / 2));
+          const alpha = 0.16 * ((a.fade + b.fade) / 2) * (0.4 + ((a.z + b.z) / 2) * 0.6);
           ctx.strokeStyle = 'rgba(148, 196, 255,' + alpha.toFixed(3) + ')';
           ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.moveTo(pa.sx, pa.sy);
-          ctx.lineTo(pb.sx, pb.sy);
+          ctx.moveTo(pa.x, pa.y);
+          ctx.lineTo(pb.x, pb.y);
           ctx.stroke();
         });
 
-        // Pulsa berjalan
         pulses.forEach(pulse => {
           const pa = projected.get(pulse.edge[0]);
           const pb = projected.get(pulse.edge[1]);
-          const x = pa.sx + (pb.sx - pa.sx) * pulse.t;
-          const y = pa.sy + (pb.sy - pa.sy) * pulse.t;
-          ctx.fillStyle = 'rgba(45, 212, 191, 0.9)';
+          const x = pa.x + (pb.x - pa.x) * pulse.t;
+          const y = pa.y + (pb.y - pa.y) * pulse.t;
+          ctx.globalAlpha = 0.75 * pulse.edge[0].fade;
+          ctx.fillStyle = '#2DD4BF';
           ctx.beginPath();
-          ctx.arc(x, y, 2, 0, Math.PI * 2);
+          ctx.arc(x, y, 1.8, 0, Math.PI * 2);
           ctx.fill();
+          ctx.globalAlpha = 1;
           if (!reducedMotion) {
             pulse.t += pulse.speed;
             if (pulse.t > 1) {
@@ -3327,46 +3320,35 @@ Beberapa proyek dari kuliah dan latihan saya, mulai dari sistem pendukung keputu
           }
         });
 
-        // Node digambar dari yang terjauh
-        nodes
-          .map(n => [n, projected.get(n)])
-          .sort((a, b) => b[1].depth - a[1].depth)
-          .forEach(([n, p]) => {
-            const breathe = reducedMotion ? 1 : 1 + Math.sin(frame * 0.03 + n.phase) * 0.15;
-            const r = n.r * p.persp * breathe * (0.55 + n.fade * 0.45);
-            ctx.globalAlpha = n.fade;
-            ctx.fillStyle = n.color + '33';
-            ctx.beginPath();
-            ctx.arc(p.sx, p.sy, r * 2.6, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = n.color;
-            ctx.beginPath();
-            ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.globalAlpha = 1;
-          });
+        nodes.forEach(n => {
+          const p = projected.get(n);
+          const breathe = reducedMotion ? 1 : 1 + Math.sin(frame * 0.025 + n.phase) * 0.18;
+          const r = n.r * (0.6 + n.z * 0.7) * breathe;
+          ctx.globalAlpha = n.fade * (0.35 + n.z * 0.65);
+          ctx.fillStyle = n.color + '2E';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r * 2.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = n.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        });
       }
 
       function tick() {
         frame++;
-        if (!dragging) {
-          rotY += velY;
-          rotX += velX;
-          rotX = Math.max(-1.1, Math.min(1.1, rotX));
-          // Kecepatan kembali ke putaran lambat bawaan
-          velY += (0.0022 - velY) * 0.02;
-          velX *= 0.95;
-        }
+        if (!dragging) { targetY *= 0.995; targetX *= 0.995; }
+        rotY += (targetY - rotY) * 0.06;
+        rotX += (targetX - rotX) * 0.06;
         draw();
         requestAnimationFrame(tick);
       }
 
       resize();
-      if (reducedMotion) {
-        draw();
-      } else {
-        requestAnimationFrame(tick);
-      }
+      if (reducedMotion) draw();
+      else requestAnimationFrame(tick);
     })();
 
     /* --------------------------------------------------------------------------
