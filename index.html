@@ -657,7 +657,7 @@
     /* Hero visual: jaringan saraf 3D umum (bukan grafik proyek) */
     .hero-visual-3d {
       position: relative;
-      height: 420px;
+      height: 460px;
     }
 
     @media (max-width: 640px) {
@@ -3213,9 +3213,11 @@ Beberapa proyek dari kuliah dan latihan saya, mulai dari sistem pendukung keputu
       const layers = layerSizes.map((count, li) => {
         const layer = [];
         for (let i = 0; i < count; i++) {
+          const t = count === 1 ? 0.5 : i / (count - 1); // 0 = atas, 1 = bawah
           const node = {
-            x: (li - (layerSizes.length - 1) / 2) * 0.95,
-            y: count === 1 ? 0 : (i / (count - 1) - 0.5) * 1.7,
+            x: (li - (layerSizes.length - 1) / 2) * 1.18,
+            y: (Math.pow(t, 1.7) - 0.5) * 1.9,
+            fade: 1 - t * 0.75,
             z: (rand() - 0.5) * 1.1,
             r: 3 + rand() * 2.5,
             color: palette[li],
@@ -3268,7 +3270,7 @@ Beberapa proyek dari kuliah dan latihan saya, mulai dari sistem pendukung keputu
       canvas.addEventListener('pointerup', endDrag);
       canvas.addEventListener('pointercancel', endDrag);
 
-      function project(node, cosY, sinY, cosX, sinX, scale) {
+      function project(node, cosY, sinY, cosX, sinX, scaleX, scaleY) {
         // Rotasi sumbu Y lalu sumbu X, kemudian proyeksi perspektif
         const x1 = node.x * cosY + node.z * sinY;
         const z1 = -node.x * sinY + node.z * cosY;
@@ -3276,8 +3278,8 @@ Beberapa proyek dari kuliah dan latihan saya, mulai dari sistem pendukung keputu
         const z2 = node.y * sinX + z1 * cosX;
         const persp = 3.2 / (3.2 + z2);
         return {
-          sx: width / 2 + x1 * scale * persp,
-          sy: height / 2 + y2 * scale * persp,
+          sx: width / 2 + x1 * scaleX * persp,
+          sy: height / 2 + y2 * scaleY * persp,
           depth: z2,
           persp
         };
@@ -3289,14 +3291,15 @@ Beberapa proyek dari kuliah dan latihan saya, mulai dari sistem pendukung keputu
         ctx.clearRect(0, 0, width, height);
         const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
         const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
-        const scale = Math.min(width, height) * 0.42;
+        const scaleX = width * 0.27;
+        const scaleY = height * 0.40;
         const projected = new Map();
-        nodes.forEach(n => projected.set(n, project(n, cosY, sinY, cosX, sinX, scale)));
+        nodes.forEach(n => projected.set(n, project(n, cosY, sinY, cosX, sinX, scaleX, scaleY)));
 
         // Koneksi, yang jauh lebih redup
         edges.forEach(([a, b]) => {
           const pa = projected.get(a), pb = projected.get(b);
-          const alpha = Math.max(0.04, 0.22 - (pa.depth + pb.depth) * 0.06);
+          const alpha = Math.max(0.02, (0.24 - (pa.depth + pb.depth) * 0.06) * ((a.fade + b.fade) / 2));
           ctx.strokeStyle = 'rgba(148, 196, 255,' + alpha.toFixed(3) + ')';
           ctx.lineWidth = 1;
           ctx.beginPath();
@@ -3330,7 +3333,8 @@ Beberapa proyek dari kuliah dan latihan saya, mulai dari sistem pendukung keputu
           .sort((a, b) => b[1].depth - a[1].depth)
           .forEach(([n, p]) => {
             const breathe = reducedMotion ? 1 : 1 + Math.sin(frame * 0.03 + n.phase) * 0.15;
-            const r = n.r * p.persp * breathe;
+            const r = n.r * p.persp * breathe * (0.55 + n.fade * 0.45);
+            ctx.globalAlpha = n.fade;
             ctx.fillStyle = n.color + '33';
             ctx.beginPath();
             ctx.arc(p.sx, p.sy, r * 2.6, 0, Math.PI * 2);
@@ -3339,6 +3343,7 @@ Beberapa proyek dari kuliah dan latihan saya, mulai dari sistem pendukung keputu
             ctx.beginPath();
             ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2);
             ctx.fill();
+            ctx.globalAlpha = 1;
           });
       }
 
