@@ -2136,6 +2136,86 @@
       white-space: nowrap;
       overflow: hidden;
     }
+
+    /* ==========================================================================
+       RESPONSIF SEMUA DEVICE — perbaikan struktur HP & tablet
+       ========================================================================== */
+    html, body { overflow-x: clip; }
+    img, canvas, svg { max-width: 100%; }
+
+    /* Tablet: hero tetap satu kolom, potret di tengah */
+    @media (max-width: 1023px) {
+      .hero-portrait { justify-self: center; width: min(280px, 60vw); }
+      .stats-ribbon { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* HP */
+    @media (max-width: 767px) {
+      .container { padding: 0 20px; }
+      section { padding: 64px 0; }
+      .section-title { font-size: 1.75rem; }
+      .section-desc { font-size: 1rem; }
+
+      /* Navigasi ringkas */
+      .brand-role { display: none; }
+      .nav-actions .btn { display: none; }
+      .nav-actions { gap: 8px; }
+
+      /* Hero: urutan nama -> tombol -> animasi -> statistik, semua di tengah rapi */
+      .hero-section { padding-top: 104px; padding-bottom: 56px; min-height: auto; }
+      .hero-grid { gap: 28px; }
+      .hero-title { font-size: clamp(2rem, 10vw, 2.6rem); line-height: 1.12; margin-bottom: 14px; }
+      .hero-headline { font-size: 1.05rem; }
+      .hero-subheadline { font-size: 1rem; margin-bottom: 24px; }
+      .hero-cta { gap: 12px; margin-bottom: 20px; }
+      .hero-cta .btn { flex: 1 1 150px; justify-content: center; text-align: center; }
+      .hero-meta { flex-wrap: wrap; gap: 8px 16px; }
+      .hero-portrait { width: min(240px, 64vw); justify-self: center; }
+      .stats-ribbon { margin-top: 36px; gap: 12px; }
+      .stat-card { padding: 16px 14px; }
+      .stat-number { font-size: 1.55rem; }
+      .stat-label { font-size: 0.8rem; }
+
+      /* Kartu & grid satu kolom penuh */
+      .about-grid, .contact-grid, .skills-grid, .bento-grid, .edu-cert-container { gap: 20px; }
+      .seeking-card, .contact-card, .case-study-card, .bento-card,
+      .skill-category-card, .timeline-card, .edu-card { padding: 20px; }
+      .seeking-item { flex-direction: column; align-items: flex-start; gap: 2px; }
+      .seeking-val { text-align: left; }
+
+      /* Filter proyek membungkus rapi, bukan keluar layar */
+      .filter-bar { flex-wrap: wrap; gap: 8px; }
+      .filter-btn { flex: 1 1 auto; text-align: center; }
+
+      /* Chip teknologi tidak overflow */
+      .skill-chips, .bento-tags, .case-meta-tags { flex-wrap: wrap; }
+      .skill-chip, .tech-pill { white-space: normal; word-break: break-word; }
+
+      /* Timeline: tanggal di bawah jabatan */
+      .timeline-header { flex-direction: column; align-items: flex-start; gap: 4px; }
+      .timeline-date { text-align: left; }
+
+      /* Kontak: email/LinkedIn panjang bisa patah baris */
+      .contact-direct-link { padding: 14px 16px; gap: 12px; overflow-wrap: anywhere; }
+      .contact-info-title { font-size: 1.6rem; }
+      .form-input, .form-textarea, .form-select { font-size: 16px; } /* cegah auto-zoom iOS */
+
+      /* Footer */
+      .footer-outline { font-size: clamp(2.2rem, 13vw, 3.5rem); }
+      .footer-inner { flex-direction: column; align-items: center; text-align: center; gap: 16px; }
+
+      /* Loading screen nama panjang tetap muat */
+      .loader-name { font-size: clamp(1.3rem, 7vw, 2rem); text-align: center; padding: 0 16px; }
+    }
+
+    /* HP kecil */
+    @media (max-width: 400px) {
+      .container { padding: 0 16px; }
+      .hero-cta .btn { flex: 1 1 100%; }
+      .stats-ribbon { grid-template-columns: 1fr 1fr; }
+      .stat-number { font-size: 1.35rem; }
+      .brand-name { font-size: 0.875rem; }
+    }
   </style>
 </head>
 
