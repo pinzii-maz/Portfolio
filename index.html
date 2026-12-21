@@ -654,64 +654,41 @@
       gap: 6px;
     }
 
-    /* Hero Canvas Scatter Visual */
-    .hero-visual-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-medium);
-      border-radius: var(--radius-xl);
-      padding: 24px;
+    /* Hero visual: jaringan saraf 3D umum (bukan grafik proyek) */
+    .hero-visual-3d {
       position: relative;
-      overflow: hidden;
-      box-shadow: var(--shadow-card);
+      height: 420px;
     }
 
-    .hero-visual-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid var(--border-subtle);
-      padding-bottom: 14px;
-      margin-bottom: 16px;
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      color: var(--text-muted);
+    @media (max-width: 640px) {
+      .hero-visual-3d {
+        height: 320px;
+      }
     }
 
-    .cluster-legend {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .legend-item {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.75rem;
-    }
-
-    .legend-circle {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-    }
-
-    #kmeans-canvas {
+    #ml-3d-canvas {
       width: 100%;
-      height: 320px;
+      height: 100%;
       display: block;
-      border-radius: var(--radius-md);
-      background: rgba(0, 0, 0, 0.25);
+      cursor: grab;
+      touch-action: pan-y;
     }
 
-    .canvas-caption {
-      margin-top: 14px;
-      font-size: 0.75rem;
-      color: var(--text-dim);
+    #ml-3d-canvas:active {
+      cursor: grabbing;
+    }
+
+    .ml-3d-hint {
+      position: absolute;
+      left: 50%;
+      bottom: 2px;
+      transform: translateX(-50%);
       font-family: var(--font-mono);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      pointer-events: none;
+      white-space: nowrap;
     }
 
     /* Stats Ribbon below Hero */
@@ -2264,25 +2241,12 @@
             </div>
           </div>
 
-          <!-- Hero Right Column: Visualisasi Data -->
+          <!-- Hero Right Column: jaringan saraf 3D interaktif, tema machine learning umum -->
           <div class="hero-visual reveal-on-scroll">
-            <div class="hero-visual-card">
-              <div class="hero-visual-header">
-                <span>VISUALISASI DATA</span>
-                <div class="cluster-legend">
-                  <div class="legend-item"><span class="legend-circle" style="background:#10B981;"></span>C1</div>
-                  <div class="legend-item"><span class="legend-circle" style="background:#6366F1;"></span>C2</div>
-                  <div class="legend-item"><span class="legend-circle" style="background:#F59E0B;"></span>C3</div>
-                </div>
-              </div>
-
-              <!-- Interactive Dynamic Canvas -->
-              <canvas id="kmeans-canvas" aria-label="Visualisasi pengelompokan data"></canvas>
-
-              <div class="canvas-caption">
-                <span>Contoh visualisasi</span>
-                <span>Pengelompokan data</span>
-              </div>
+            <div class="hero-visual-3d">
+              <canvas id="ml-3d-canvas"
+                aria-label="Animasi jaringan saraf tiga dimensi. Seret untuk memutar."></canvas>
+              <span class="ml-3d-hint">seret untuk memutar</span>
             </div>
           </div>
 
@@ -2297,7 +2261,7 @@
 
           <div class="stat-card">
             <div class="stat-number" data-target="5" data-suffix="+">5+</div>
-            <div class="stat-label">Proyek Analisis Data & Rekayasa Perangkat Lunak</div>
+            <div class="stat-label">Proyek yang Pernah Dibuat</div>
           </div>
 
           <div class="stat-card">
@@ -2307,7 +2271,7 @@
 
           <div class="stat-card">
             <div class="stat-number" data-target="11" data-suffix="">11</div>
-            <div class="stat-label">Sertifikasi Profesional (IBM, Komdigi, Dicoding)</div>
+            <div class="stat-label">Sertifikat (IBM, Komdigi, Dicoding)</div>
           </div>
         </div>
 
@@ -3212,124 +3176,193 @@ Beberapa proyek dari kuliah dan latihan saya, mulai dari sistem pendukung keputu
     }, { passive: true });
 
     /* --------------------------------------------------------------------------
-       4. VISUALISASI PENGELOMPOKAN DATA (Hero Visual)
-       Smooth organic movement of 3 distinct clusters with centroid hubs
+       4. JARINGAN SARAF 3D (Hero Visual)
+       Tema machine learning secara umum: node dan koneksi dalam ruang 3D,
+       berputar perlahan dan bisa diseret untuk diputar. Bukan grafik hasil
+       proyek tertentu.
        -------------------------------------------------------------------------- */
-    const canvas = document.getElementById('kmeans-canvas');
-    const ctx = canvas.getContext('2d');
-
-    let canvasWidth, canvasHeight;
-    function resizeCanvas() {
+    (function initNeural3D() {
+      const canvas = document.getElementById('ml-3d-canvas');
       if (!canvas) return;
-      canvasWidth = canvas.parentElement.clientWidth;
-      canvasHeight = 320;
-      canvas.width = canvasWidth * window.devicePixelRatio;
-      canvas.height = canvasHeight * window.devicePixelRatio;
-      ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
-    }
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
+      const ctx = canvas.getContext('2d');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // 3 Cluster centers representing K=3
-    const clusterCenters = [
-      { id: 1, baseRatioX: 0.82, baseRatioY: 0.70, color: '#10B981', label: 'C1' },
-      { id: 2, baseRatioX: 0.28, baseRatioY: 0.65, color: '#6366F1', label: 'C2' },
-      { id: 3, baseRatioX: 0.52, baseRatioY: 0.28, color: '#F59E0B', label: 'C3' }
-    ];
+      let width = 0, height = 0, dpr = 1;
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        width = rect.width;
+        height = rect.height;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (reducedMotion) draw();
+      }
+      window.addEventListener('resize', resize);
 
-    // Generate sample points for the visualisation
-    const points = [];
-    const clusterDistribution = [15, 34, 12]; // Total 61
-
-    clusterDistribution.forEach((count, clusterIdx) => {
-      const center = clusterCenters[clusterIdx];
-      for (let i = 0; i < count; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const dist = Math.random() * 55 + 6;
-        points.push({
-          clusterId: center.id,
-          color: center.color,
-          offsetX: Math.cos(angle) * dist,
-          offsetY: Math.sin(angle) * dist,
-          radius: Math.random() * 2.5 + 2.5,
-          speed: Math.random() * 0.015 + 0.008,
-          phase: Math.random() * Math.PI * 2
+      // Susunan node: 4 lapis, posisi z bervariasi supaya terasa 3D.
+      // Angka acak dibuat tetap (seeded) agar bentuknya sama setiap dibuka.
+      let seed = 42;
+      function rand() {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      }
+      const layerSizes = [5, 7, 7, 4];
+      const palette = ['#2DD4BF', '#818CF8', '#34D399', '#FBBF24'];
+      const nodes = [];
+      const layers = layerSizes.map((count, li) => {
+        const layer = [];
+        for (let i = 0; i < count; i++) {
+          const node = {
+            x: (li - (layerSizes.length - 1) / 2) * 0.95,
+            y: count === 1 ? 0 : (i / (count - 1) - 0.5) * 1.7,
+            z: (rand() - 0.5) * 1.1,
+            r: 3 + rand() * 2.5,
+            color: palette[li],
+            phase: rand() * Math.PI * 2
+          };
+          layer.push(node);
+          nodes.push(node);
+        }
+        return layer;
+      });
+      const edges = [];
+      for (let li = 0; li < layers.length - 1; li++) {
+        layers[li].forEach(a => {
+          layers[li + 1].forEach(b => {
+            if (rand() > 0.35) edges.push([a, b]);
+          });
         });
       }
-    });
+      // Pulsa cahaya yang berjalan di sepanjang koneksi
+      const pulses = Array.from({ length: 14 }, () => ({
+        edge: edges[Math.floor(rand() * edges.length)],
+        t: rand(),
+        speed: 0.004 + rand() * 0.008
+      }));
 
-    let frame = 0;
-    function animateKMeans() {
-      if (!ctx) return;
-      ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+      let rotY = -0.45, rotX = 0.18;
+      let velY = reducedMotion ? 0 : 0.0022, velX = 0;
+      let dragging = false, lastX = 0, lastY = 0;
 
-      // Draw faint coordinate grid lines
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
-      ctx.lineWidth = 1;
-      for (let x = 40; x < canvasWidth; x += 40) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, canvasHeight);
-        ctx.stroke();
-      }
-      for (let y = 40; y < canvasHeight; y += 40) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(canvasWidth, y);
-        ctx.stroke();
-      }
-
-      // Draw cluster centers & points
-      clusterCenters.forEach(center => {
-        const cx = canvasWidth * center.baseRatioX + Math.sin(frame * 0.01 + center.id) * 8;
-        const cy = canvasHeight * center.baseRatioY + Math.cos(frame * 0.012 + center.id) * 6;
-
-        // Centroid halo
-        ctx.fillStyle = center.color + '15';
-        ctx.beginPath();
-        ctx.arc(cx, cy, 45, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Centroid marker (+)
-        ctx.strokeStyle = center.color;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(cx - 8, cy);
-        ctx.lineTo(cx + 8, cy);
-        ctx.moveTo(cx, cy - 8);
-        ctx.lineTo(cx, cy + 8);
-        ctx.stroke();
+      canvas.addEventListener('pointerdown', e => {
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        canvas.setPointerCapture(e.pointerId);
       });
-
-      // Draw points with subtle orbital movement
-      points.forEach(p => {
-        const center = clusterCenters[p.clusterId - 1];
-        const cx = canvasWidth * center.baseRatioX + Math.sin(frame * 0.01 + center.id) * 8;
-        const cy = canvasHeight * center.baseRatioY + Math.cos(frame * 0.012 + center.id) * 6;
-
-        const currentAngle = p.phase + frame * p.speed;
-        const px = cx + p.offsetX + Math.cos(currentAngle) * 4;
-        const py = cy + p.offsetY + Math.sin(currentAngle) * 4;
-
-        // Faint connecting line to centroid
-        ctx.strokeStyle = p.color + '18';
-        ctx.lineWidth = 0.6;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(px, py);
-        ctx.stroke();
-
-        // Point circle
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(px, py, p.radius, 0, Math.PI * 2);
-        ctx.fill();
+      canvas.addEventListener('pointermove', e => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        rotY += dx * 0.008;
+        rotX += dy * 0.006;
+        rotX = Math.max(-1.1, Math.min(1.1, rotX));
+        velY = dx * 0.0006;
+        velX = dy * 0.0004;
+        if (reducedMotion) draw();
       });
+      function endDrag() { dragging = false; }
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
 
-      frame++;
-      requestAnimationFrame(animateKMeans);
-    }
-    requestAnimationFrame(animateKMeans);
+      function project(node, cosY, sinY, cosX, sinX, scale) {
+        // Rotasi sumbu Y lalu sumbu X, kemudian proyeksi perspektif
+        const x1 = node.x * cosY + node.z * sinY;
+        const z1 = -node.x * sinY + node.z * cosY;
+        const y2 = node.y * cosX - z1 * sinX;
+        const z2 = node.y * sinX + z1 * cosX;
+        const persp = 3.2 / (3.2 + z2);
+        return {
+          sx: width / 2 + x1 * scale * persp,
+          sy: height / 2 + y2 * scale * persp,
+          depth: z2,
+          persp
+        };
+      }
+
+      let frame = 0;
+      function draw() {
+        if (!width) return;
+        ctx.clearRect(0, 0, width, height);
+        const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+        const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+        const scale = Math.min(width, height) * 0.42;
+        const projected = new Map();
+        nodes.forEach(n => projected.set(n, project(n, cosY, sinY, cosX, sinX, scale)));
+
+        // Koneksi, yang jauh lebih redup
+        edges.forEach(([a, b]) => {
+          const pa = projected.get(a), pb = projected.get(b);
+          const alpha = Math.max(0.04, 0.22 - (pa.depth + pb.depth) * 0.06);
+          ctx.strokeStyle = 'rgba(148, 196, 255,' + alpha.toFixed(3) + ')';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(pa.sx, pa.sy);
+          ctx.lineTo(pb.sx, pb.sy);
+          ctx.stroke();
+        });
+
+        // Pulsa berjalan
+        pulses.forEach(pulse => {
+          const pa = projected.get(pulse.edge[0]);
+          const pb = projected.get(pulse.edge[1]);
+          const x = pa.sx + (pb.sx - pa.sx) * pulse.t;
+          const y = pa.sy + (pb.sy - pa.sy) * pulse.t;
+          ctx.fillStyle = 'rgba(45, 212, 191, 0.9)';
+          ctx.beginPath();
+          ctx.arc(x, y, 2, 0, Math.PI * 2);
+          ctx.fill();
+          if (!reducedMotion) {
+            pulse.t += pulse.speed;
+            if (pulse.t > 1) {
+              pulse.t = 0;
+              pulse.edge = edges[Math.floor(Math.random() * edges.length)];
+            }
+          }
+        });
+
+        // Node digambar dari yang terjauh
+        nodes
+          .map(n => [n, projected.get(n)])
+          .sort((a, b) => b[1].depth - a[1].depth)
+          .forEach(([n, p]) => {
+            const breathe = reducedMotion ? 1 : 1 + Math.sin(frame * 0.03 + n.phase) * 0.15;
+            const r = n.r * p.persp * breathe;
+            ctx.fillStyle = n.color + '33';
+            ctx.beginPath();
+            ctx.arc(p.sx, p.sy, r * 2.6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = n.color;
+            ctx.beginPath();
+            ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2);
+            ctx.fill();
+          });
+      }
+
+      function tick() {
+        frame++;
+        if (!dragging) {
+          rotY += velY;
+          rotX += velX;
+          rotX = Math.max(-1.1, Math.min(1.1, rotX));
+          // Kecepatan kembali ke putaran lambat bawaan
+          velY += (0.0022 - velY) * 0.02;
+          velX *= 0.95;
+        }
+        draw();
+        requestAnimationFrame(tick);
+      }
+
+      resize();
+      if (reducedMotion) {
+        draw();
+      } else {
+        requestAnimationFrame(tick);
+      }
+    })();
 
     /* --------------------------------------------------------------------------
        5. COUNT-UP STATS ANIMATION
