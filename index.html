@@ -3190,7 +3190,7 @@ Beberapa proyek dari kuliah dan latihan saya, mulai dari sistem pendukung keputu
       let nodes = [], edges = [], pulses = [];
 
       function build() {
-        const count = Math.max(70, Math.min(150, Math.round(width / 11)));
+        const count = Math.max(150, Math.min(300, Math.round(width / 5.5)));
         const palette = ['#2DD4BF', '#818CF8', '#34D399', '#FBBF24'];
         nodes = [];
         for (let i = 0; i < count; i++) {
@@ -3219,7 +3219,7 @@ Beberapa proyek dari kuliah dan latihan saya, mulai dari sistem pendukung keputu
             .slice(0, 2);
           near.forEach(o => {
             const key = Math.min(i, o.j) + '-' + Math.max(i, o.j);
-            if (o.d < width * 0.16 && !seen.has(key)) {
+            if (o.d < width * 0.11 && !seen.has(key)) {
               seen.add(key);
               edges.push([a, nodes[o.j]]);
             }
@@ -3291,7 +3291,7 @@ Beberapa proyek dari kuliah dan latihan saya, mulai dari sistem pendukung keputu
 
         edges.forEach(([a, b]) => {
           const pa = projected.get(a), pb = projected.get(b);
-          const alpha = 0.16 * ((a.fade + b.fade) / 2) * (0.4 + ((a.z + b.z) / 2) * 0.6);
+          const alpha = 0.13 * ((a.fade + b.fade) / 2) * (0.4 + ((a.z + b.z) / 2) * 0.6);
           ctx.strokeStyle = 'rgba(148, 196, 255,' + alpha.toFixed(3) + ')';
           ctx.lineWidth = 1;
           ctx.beginPath();
